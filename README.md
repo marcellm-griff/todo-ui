@@ -15,9 +15,34 @@ The app expects the backend to expose:
 
 - `GET    /api/todos`
 - `POST   /api/todos`       — body: `{ "title": string, "isDone": bool }`
-- `PUT    /api/todos/{id}`  — body: `{ "isDone": bool }`
+- `PUT    /api/todos/{id}`  — body: `{ "title": string, "isDone": bool }`
 - `DELETE /api/todos/{id}`
 - `GET    /health`
+
+## Webhook chat panel
+
+The app itself also exposes a webhook receiver at `POST /webhook` on the same port
+(8080 in Docker). Anything posted to it shows up instantly — no page refresh — as a
+chat bubble in the panel on the right side of the UI (Blazor Server pushes it over the
+existing SignalR connection). This is a handy live demo of "the app reacting to
+something happening in Coolify/CI/webhooks in real time."
+
+It accepts any request body:
+
+- JSON with a `message`/`text`/`content` field (optionally `sender`/`from`/`user`/`name`)
+  renders as `sender: message`.
+- Any other JSON is pretty-printed and shown as-is (sender defaults to "Webhook").
+- Plain text is shown as-is.
+
+```bash
+curl -X POST http://localhost:8080/webhook \
+  -H "Content-Type: application/json" \
+  -d '{"sender": "Coolify", "message": "Deploy started for todo-ui v1.2.0"}'
+```
+
+Messages are kept in memory only (last 100), broadcast to every connected browser tab,
+and reset on app restart — this is a demo feature with no auth or persistence, not
+meant for production webhook handling.
 
 ## Running locally
 

@@ -38,12 +38,128 @@ body {
     padding: 32px 16px 64px;
 }
 
+.layout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 640px) minmax(280px, 360px);
+    align-items: start;
+    gap: 20px;
+    width: 100%;
+    max-width: 1040px;
+}
+
 .app-shell {
     width: 100%;
     max-width: 640px;
     display: flex;
     flex-direction: column;
     gap: 20px;
+}
+
+/* Webhook chat panel */
+.webhook-panel {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 32px;
+}
+
+.webhook-card {
+    display: flex;
+    flex-direction: column;
+    height: 70vh;
+    max-height: 640px;
+    padding: 16px;
+}
+
+.webhook-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.webhook-card__header h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.webhook-endpoint-badge {
+    font-family: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: var(--accent-light);
+    color: var(--accent-dark);
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.webhook-messages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 2px;
+}
+
+.webhook-messages .empty-state {
+    padding: 24px 8px;
+}
+
+.chat-bubble {
+    background: var(--accent-light);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    animation: item-enter 0.3s ease;
+    flex-shrink: 0;
+}
+
+.chat-bubble__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--accent-dark);
+    margin-bottom: 4px;
+}
+
+.chat-bubble__sender {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-bubble__time {
+    color: var(--text-muted);
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+.chat-bubble__text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+}
+
+@media (max-width: 900px) {
+    .layout-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .webhook-panel {
+        position: static;
+    }
+
+    .webhook-card {
+        height: 45vh;
+    }
 }
 
 /* Header */
