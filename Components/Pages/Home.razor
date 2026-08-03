@@ -138,12 +138,34 @@
             {
                 @foreach (var msg in webhookMessages)
                 {
-                    <div class="chat-bubble" @key="msg.Id">
-                        <div class="chat-bubble__meta">
-                            <span class="chat-bubble__sender">@msg.Sender</span>
-                            <span class="chat-bubble__time">@msg.ReceivedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                    <div class="chat-message" @key="msg.Id">
+                        <div class="chat-avatar" style="background:@GetAvatarColor(msg.Sender)">@GetInitial(msg.Sender)</div>
+                        <div class="chat-bubble" style="@(msg.AccentColor is not null ? $"border-left-color:{msg.AccentColor}" : "")">
+                            <div class="chat-bubble__meta">
+                                <span class="chat-bubble__sender">@msg.Sender</span>
+                                <span class="chat-bubble__time">@msg.ReceivedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(msg.Title))
+                            {
+                                <div class="chat-bubble__title">@msg.Title</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(msg.Text))
+                            {
+                                <div class="chat-bubble__text">@msg.Text</div>
+                            }
+                            @if (msg.Fields.Count > 0)
+                            {
+                                <div class="chat-bubble__fields">
+                                    @foreach (var field in msg.Fields)
+                                    {
+                                        <div class="chat-bubble__field">
+                                            <span class="chat-bubble__field-name">@field.Name</span>
+                                            <span class="chat-bubble__field-value">@field.Value</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
                         </div>
-                        <div class="chat-bubble__text">@msg.Text</div>
                     </div>
                 }
             }
@@ -203,7 +225,7 @@
         if (shouldScrollWebhookPanel)
         {
             shouldScrollWebhookPanel = false;
-            await JS.InvokeVoidAsync("todoApp.scrollToBottom", webhookMessagesRef);
+            await JS.InvokeVoidAsync("todoApp.scrollToTop", webhookMessagesRef);
         }
     }
 
@@ -211,14 +233,28 @@
     {
         InvokeAsync(() =>
         {
-            webhookMessages.Add(message);
+            webhookMessages.Insert(0, message);
             if (webhookMessages.Count > 100)
             {
-                webhookMessages.RemoveAt(0);
+                webhookMessages.RemoveAt(webhookMessages.Count - 1);
             }
             shouldScrollWebhookPanel = true;
             StateHasChanged();
         });
+    }
+
+    private static string GetInitial(string sender) =>
+        string.IsNullOrWhiteSpace(sender) ? "?" : sender.Trim()[..1].ToUpperInvariant();
+
+    private static string GetAvatarColor(string sender)
+    {
+        var hash = 0;
+        foreach (var c in sender)
+        {
+            hash = (hash * 31 + c) & 0x7fffffff;
+        }
+        var hue = hash % 360;
+        return $"hsl({hue}, 65%, 55%)";
     }
 
     private void StartHealthLoop()

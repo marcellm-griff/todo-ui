@@ -23,21 +23,30 @@ The app expects the backend to expose:
 
 The app itself also exposes a webhook receiver at `POST /webhook` on the same port
 (8080 in Docker). Anything posted to it shows up instantly — no page refresh — as a
-chat bubble in the panel on the right side of the UI (Blazor Server pushes it over the
-existing SignalR connection). This is a handy live demo of "the app reacting to
-something happening in Coolify/CI/webhooks in real time."
+chat message in the panel on the right side of the UI (Blazor Server pushes it over the
+existing SignalR connection), newest message on top. This is a handy live demo of "the
+app reacting to something happening in Coolify/CI/webhooks in real time."
 
-It accepts any request body:
+It understands a few request body shapes, most specific first:
 
-- JSON with a `message`/`text`/`content` field (optionally `sender`/`from`/`user`/`name`)
-  renders as `sender: message`.
-- Any other JSON is pretty-printed and shown as-is (sender defaults to "Webhook").
+- **Coolify's own notification webhook format** (`{ "success": bool, "event": "...",
+  "message": "...", "project": "...", "environment": "...", "application_name": "...",
+  "fqdn"/"deployment_url"/... }` — see
+  [Coolify's webhook payload docs](https://coolify.io/docs/knowledge-base/webhook-payloads))
+  renders as a ✅/❌ status line plus a small field grid (Project / Environment / Name /
+  URL / Deployment logs / …), colored green or red to match `success`. Point a Coolify
+  "Webhook" notification channel straight at `https://<your-domain>/webhook` to see
+  deployments show up live, with the same level of detail Coolify's Discord integration
+  gives you.
+- Simple JSON with a `message`/`text`/`content` field (optionally
+  `sender`/`from`/`user`/`name`) renders as `sender: message`.
+- Any other JSON object is shown as a field grid of its top-level properties.
 - Plain text is shown as-is.
 
 ```bash
 curl -X POST http://localhost:8080/webhook \
   -H "Content-Type: application/json" \
-  -d '{"sender": "Coolify", "message": "Deploy started for todo-ui v1.2.0"}'
+  -d '{"success": true, "event": "deployment_success", "message": "New version successfully deployed", "project": "Demo", "environment": "production", "application_name": "todo-ui"}'
 ```
 
 Messages are kept in memory only (last 100), broadcast to every connected browser tab,

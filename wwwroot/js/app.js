@@ -1,7 +1,7 @@
 window.todoApp = {
-    scrollToBottom: function (element) {
+    scrollToTop: function (element) {
         if (element) {
-            element.scrollTop = element.scrollHeight;
+            element.scrollTop = 0;
         }
     }
 };

@@ -19,22 +19,16 @@ public class WebhookInbox
         }
     }
 
-    public WebhookMessage Add(string sender, string text)
+    public WebhookMessage Add(WebhookMessage draft)
     {
         WebhookMessage message;
         lock (gate)
         {
-            message = new WebhookMessage
-            {
-                Id = nextId++,
-                Sender = string.IsNullOrWhiteSpace(sender) ? "Webhook" : sender,
-                Text = text,
-                ReceivedAt = DateTimeOffset.Now,
-            };
-            messages.Add(message);
+            message = draft with { Id = nextId++, ReceivedAt = DateTimeOffset.Now };
+            messages.Insert(0, message);
             if (messages.Count > MaxMessages)
             {
-                messages.RemoveAt(0);
+                messages.RemoveAt(messages.Count - 1);
             }
         }
 
