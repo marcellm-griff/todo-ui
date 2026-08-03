@@ -20,8 +20,7 @@ ENV ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 8080
 
 # Run as a non-root user.
-RUN adduser --disabled-password --gecos "" --uid 1654 appuser
-USER appuser
+USER app
 
 COPY --from=build /app/publish .
 
