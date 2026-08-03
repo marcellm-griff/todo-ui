@@ -20,9 +20,9 @@ public class TodoApiClient(HttpClient httpClient)
         return await response.Content.ReadFromJsonAsync<TodoItem>(cancellationToken: ct);
     }
 
-    public async Task SetDoneAsync(int id, bool isDone, CancellationToken ct = default)
+    public async Task SetDoneAsync(int id, string title, bool isDone, CancellationToken ct = default)
     {
-        var response = await httpClient.PutAsJsonAsync($"api/todos/{id}", new { isDone }, ct);
+        var response = await httpClient.PutAsJsonAsync($"api/todos/{id}", new CreateTodoRequest { Title = title, IsDone = isDone }, ct);
         response.EnsureSuccessStatusCode();
     }
 

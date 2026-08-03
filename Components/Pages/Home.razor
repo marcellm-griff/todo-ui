@@ -215,7 +215,7 @@
 
         try
         {
-            await Api.SetDoneAsync(todo.Id, todo.IsDone);
+            await Api.SetDoneAsync(todo.Id, todo.Title, todo.IsDone);
             errorMessage = null;
         }
         catch (Exception ex)
