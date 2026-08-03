@@ -193,6 +193,88 @@ body {
     padding: 20px;
 }
 
+/* Progress */
+.progress-card {
+    padding: 16px 20px;
+}
+
+.progress-card__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.progress-card__label {
+    color: var(--text);
+}
+
+.progress-card__percent {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-bar-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent) 0%, #22d3ee 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2.5s linear infinite;
+    transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.progress-bar-fill--complete {
+    background: linear-gradient(90deg, var(--success) 0%, #22d3ee 100%);
+    background-size: 200% 100%;
+}
+
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Confetti */
+.confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 999;
+}
+
+.confetti__piece {
+    position: absolute;
+    top: -10px;
+    left: calc(var(--i) * 4.2%);
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    background: hsl(calc(var(--i) * 37deg), 85%, 60%);
+    animation: confetti-fall 2.6s cubic-bezier(0.35, 0, 0.65, 1) forwards;
+    animation-delay: calc(var(--i) * 0.05s);
+    transform: rotate(0deg);
+}
+
+@keyframes confetti-fall {
+    0% {
+        transform: translateY(-10px) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(110vh) rotate(540deg);
+        opacity: 0;
+    }
+}
+
 .add-todo-form {
     display: flex;
     gap: 10px;
@@ -297,6 +379,18 @@ body {
     padding: 12px;
     border-radius: var(--radius-md);
     transition: background 0.15s ease;
+    animation: item-enter 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes item-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 .todo-item:hover {

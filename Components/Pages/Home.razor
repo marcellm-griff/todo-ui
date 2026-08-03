@@ -27,6 +27,38 @@
         </div>
     }
 
+    @if (TotalCount > 0)
+    {
+        <div class="card progress-card">
+            <div class="progress-card__row">
+                <span class="progress-card__label">
+                    @if (AllDone)
+                    {
+                        <span>🎉 Minden teendő kész!</span>
+                    }
+                    else
+                    {
+                        <span>@DoneCount / @TotalCount teendő kész</span>
+                    }
+                </span>
+                <span class="progress-card__percent">@ProgressPercent%</span>
+            </div>
+            <div class="progress-bar-track">
+                <div class="progress-bar-fill @(AllDone ? "progress-bar-fill--complete" : "")" style="width:@(ProgressPercent)%"></div>
+            </div>
+        </div>
+    }
+
+    @if (AllDone)
+    {
+        <div class="confetti" aria-hidden="true">
+            @for (var i = 0; i < 24; i++)
+            {
+                <span class="confetti__piece" style="--i:@i"></span>
+            }
+        </div>
+    }
+
     <div class="card add-todo-card">
         <form class="add-todo-form" @onsubmit="AddTodoAsync">
             <input class="add-todo-input"
@@ -67,7 +99,7 @@
             <ul class="todo-list">
                 @foreach (var todo in todos)
                 {
-                    <li class="todo-item @(todo.IsDone ? "todo-item--done" : "")">
+                    <li @key="todo.Id" class="todo-item @(todo.IsDone ? "todo-item--done" : "")">
                         <label class="todo-item__checkbox-label">
                             <input type="checkbox"
                                    checked="@todo.IsDone"
@@ -112,6 +144,11 @@
         false => "API nem elérhető",
         null => "Ismeretlen",
     };
+
+    private int TotalCount => todos.Count;
+    private int DoneCount => todos.Count(t => t.IsDone);
+    private bool AllDone => TotalCount > 0 && DoneCount == TotalCount;
+    private int ProgressPercent => TotalCount == 0 ? 0 : (int)Math.Round(DoneCount * 100.0 / TotalCount);
 
     protected override async Task OnInitializedAsync()
     {
