@@ -1,0 +1,266 @@
+@page "/"
+@inject TodoApiClient Api
+@implements IAsyncDisposable
+
+<div class="app-shell">
+    <header class="app-header">
+        <div class="app-header__title">
+            <h1>Coolify Demo Todo App</h1>
+            <span class="api-badge" title="@Api.BaseUrl">
+                <svg viewBox="0 0 24 24" class="api-badge__icon"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Z" /><path d="M12 6a1 1 0 0 0-1 1v5a1 1 0 0 0 .29.71l3 3a1 1 0 0 0 1.42-1.42L13 11.59V7a1 1 0 0 0-1-1Z" /></svg>
+                API: @Api.BaseUrl
+            </span>
+        </div>
+
+        <button class="health-indicator" @onclick="CheckHealthAsync" disabled="@isCheckingHealth" title="Kattints az API állapotának frissítéséhez">
+            <span class="health-dot health-dot--@HealthStateClass"></span>
+            <span class="health-label">@HealthStateLabel</span>
+        </button>
+    </header>
+
+    @if (errorMessage is not null)
+    {
+        <div class="error-banner" role="alert">
+            <svg viewBox="0 0 24 24" class="error-banner__icon"><path d="M12 2 1 21h22Zm0 3.9L19.5 19h-15Zm-1 5.1h2v5h-2Zm0 6h2v2h-2Z" /></svg>
+            <span>@errorMessage</span>
+            <button class="error-banner__close" @onclick="() => errorMessage = null" aria-label="Bezárás">&times;</button>
+        </div>
+    }
+
+    <div class="card add-todo-card">
+        <form class="add-todo-form" @onsubmit="AddTodoAsync">
+            <input class="add-todo-input"
+                   type="text"
+                   placeholder="Mit kell elvégezni?"
+                   @bind="newTodoTitle"
+                   @bind:event="oninput"
+                   disabled="@isAdding" />
+            <button class="btn btn--primary" type="submit" disabled="@(isAdding || string.IsNullOrWhiteSpace(newTodoTitle))">
+                @if (isAdding)
+                {
+                    <span class="spinner spinner--sm"></span>
+                }
+                else
+                {
+                    <span>Hozzáadás</span>
+                }
+            </button>
+        </form>
+    </div>
+
+    <div class="card todo-list-card">
+        @if (isLoading)
+        {
+            <div class="loading-state">
+                <span class="spinner"></span>
+                <p>Todo lista betöltése...</p>
+            </div>
+        }
+        else if (todos.Count == 0)
+        {
+            <div class="empty-state">
+                <p>Nincs még egyetlen teendő sem. Vegyél fel egyet fent!</p>
+            </div>
+        }
+        else
+        {
+            <ul class="todo-list">
+                @foreach (var todo in todos)
+                {
+                    <li class="todo-item @(todo.IsDone ? "todo-item--done" : "")">
+                        <label class="todo-item__checkbox-label">
+                            <input type="checkbox"
+                                   checked="@todo.IsDone"
+                                   @onchange="() => ToggleDoneAsync(todo)"
+                                   disabled="@busyIds.Contains(todo.Id)" />
+                            <span class="todo-item__checkmark"></span>
+                        </label>
+                        <span class="todo-item__title">@todo.Title</span>
+                        <button class="btn btn--icon btn--danger" @onclick="() => DeleteTodoAsync(todo)" disabled="@busyIds.Contains(todo.Id)" aria-label="Törlés" title="Törlés">
+                            <svg viewBox="0 0 24 24"><path d="M9 3v1H4v2h1v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6h1V4h-5V3Zm2 6h2v9h-2Zm-4 0h2v9H7Zm8 0h2v9h-2Z" /></svg>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+@code {
+    private List<TodoItem> todos = [];
+    private bool isLoading = true;
+    private bool isAdding;
+    private string newTodoTitle = string.Empty;
+    private string? errorMessage;
+    private readonly HashSet<int> busyIds = [];
+
+    private bool? isHealthy;
+    private bool isCheckingHealth;
+    private PeriodicTimer? healthTimer;
+    private CancellationTokenSource? healthLoopCts;
+
+    private string HealthStateClass => isCheckingHealth ? "checking" : isHealthy switch
+    {
+        true => "online",
+        false => "offline",
+        null => "unknown",
+    };
+
+    private string HealthStateLabel => isCheckingHealth ? "Ellenőrzés..." : isHealthy switch
+    {
+        true => "API elérhető",
+        false => "API nem elérhető",
+        null => "Ismeretlen",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTodosAsync();
+        await CheckHealthAsync();
+        StartHealthLoop();
+    }
+
+    private void StartHealthLoop()
+    {
+        healthLoopCts = new CancellationTokenSource();
+        healthTimer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        _ = RunHealthLoopAsync(healthLoopCts.Token);
+    }
+
+    private async Task RunHealthLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            while (await healthTimer!.WaitForNextTickAsync(ct))
+            {
+                await CheckHealthAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // component disposed
+        }
+    }
+
+    private async Task LoadTodosAsync()
+    {
+        isLoading = true;
+        try
+        {
+            todos = await Api.GetTodosAsync();
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Nem sikerült betölteni a teendőket: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task CheckHealthAsync()
+    {
+        isCheckingHealth = true;
+        StateHasChanged();
+        isHealthy = await Api.CheckHealthAsync();
+        isCheckingHealth = false;
+        StateHasChanged();
+    }
+
+    private async Task AddTodoAsync()
+    {
+        var title = newTodoTitle.Trim();
+        if (string.IsNullOrWhiteSpace(title) || isAdding)
+        {
+            return;
+        }
+
+        isAdding = true;
+        try
+        {
+            var created = await Api.CreateTodoAsync(title);
+            if (created is not null)
+            {
+                todos.Add(created);
+            }
+            else
+            {
+                await LoadTodosAsync();
+            }
+            newTodoTitle = string.Empty;
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Nem sikerült létrehozni a teendőt: {ex.Message}";
+        }
+        finally
+        {
+            isAdding = false;
+        }
+    }
+
+    private async Task ToggleDoneAsync(TodoItem todo)
+    {
+        if (!busyIds.Add(todo.Id))
+        {
+            return;
+        }
+
+        var previous = todo.IsDone;
+        todo.IsDone = !todo.IsDone;
+        StateHasChanged();
+
+        try
+        {
+            await Api.SetDoneAsync(todo.Id, todo.IsDone);
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            todo.IsDone = previous;
+            errorMessage = $"Nem sikerült frissíteni a teendőt: {ex.Message}";
+        }
+        finally
+        {
+            busyIds.Remove(todo.Id);
+        }
+    }
+
+    private async Task DeleteTodoAsync(TodoItem todo)
+    {
+        if (!busyIds.Add(todo.Id))
+        {
+            return;
+        }
+
+        var index = todos.IndexOf(todo);
+        todos.Remove(todo);
+        StateHasChanged();
+
+        try
+        {
+            await Api.DeleteTodoAsync(todo.Id);
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            todos.Insert(Math.Clamp(index, 0, todos.Count), todo);
+            errorMessage = $"Nem sikerült törölni a teendőt: {ex.Message}";
+        }
+        finally
+        {
+            busyIds.Remove(todo.Id);
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        healthLoopCts?.Cancel();
+        healthLoopCts?.Dispose();
+        healthTimer?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

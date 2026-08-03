@@ -1,0 +1,31 @@
+services:
+  todo-api:
+    # Points at a sibling checkout of the backend Todo API repo.
+    # Adjust the path (or swap for `image: your-registry/todo-api:latest`)
+    # to match how you build/run the API locally.
+    build:
+      context: ../todo-api
+    container_name: todo-api
+    ports:
+      - "5000:5000"
+    networks:
+      - todo-net
+
+  todo-ui:
+    build:
+      context: .
+    container_name: todo-ui
+    ports:
+      - "8080:8080"
+    environment:
+      # Reachable by service/container name on the shared docker network -
+      # this is exactly how Coolify wires internal services together too.
+      API_BASE_URL: "http://todo-api:5000"
+    depends_on:
+      - todo-api
+    networks:
+      - todo-net
+
+networks:
+  todo-net:
+    driver: bridge
