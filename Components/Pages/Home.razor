@@ -1,7 +1,10 @@
 @page "/"
 @inject TodoApiClient Api
+@inject WebhookInbox Inbox
+@inject IJSRuntime JS
 @implements IAsyncDisposable
 
+<div class="layout-grid">
 <div class="app-shell">
     <header class="app-header">
         <div class="app-header__title">
@@ -118,6 +121,37 @@
     </div>
 </div>
 
+<aside class="webhook-panel">
+    <div class="card webhook-card">
+        <div class="webhook-card__header">
+            <h2>Webhook Chat</h2>
+            <span class="webhook-endpoint-badge">POST /webhook</span>
+        </div>
+        <div class="webhook-messages" @ref="webhookMessagesRef">
+            @if (webhookMessages.Count == 0)
+            {
+                <div class="empty-state">
+                    <p>Még nem érkezett webhook üzenet. Küldj egy POST kérést a <code>/webhook</code> végpontra.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var msg in webhookMessages)
+                {
+                    <div class="chat-bubble" @key="msg.Id">
+                        <div class="chat-bubble__meta">
+                            <span class="chat-bubble__sender">@msg.Sender</span>
+                            <span class="chat-bubble__time">@msg.ReceivedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                        </div>
+                        <div class="chat-bubble__text">@msg.Text</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</aside>
+</div>
+
 @code {
     private List<TodoItem> todos = [];
     private bool isLoading = true;
@@ -150,11 +184,41 @@
     private bool AllDone => TotalCount > 0 && DoneCount == TotalCount;
     private int ProgressPercent => TotalCount == 0 ? 0 : (int)Math.Round(DoneCount * 100.0 / TotalCount);
 
+    private List<WebhookMessage> webhookMessages = [];
+    private ElementReference webhookMessagesRef;
+    private bool shouldScrollWebhookPanel;
+
     protected override async Task OnInitializedAsync()
     {
         await LoadTodosAsync();
         await CheckHealthAsync();
         StartHealthLoop();
+
+        webhookMessages = Inbox.GetMessages().ToList();
+        Inbox.MessageReceived += HandleWebhookMessage;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shouldScrollWebhookPanel)
+        {
+            shouldScrollWebhookPanel = false;
+            await JS.InvokeVoidAsync("todoApp.scrollToBottom", webhookMessagesRef);
+        }
+    }
+
+    private void HandleWebhookMessage(WebhookMessage message)
+    {
+        InvokeAsync(() =>
+        {
+            webhookMessages.Add(message);
+            if (webhookMessages.Count > 100)
+            {
+                webhookMessages.RemoveAt(0);
+            }
+            shouldScrollWebhookPanel = true;
+            StateHasChanged();
+        });
     }
 
     private void StartHealthLoop()
@@ -295,6 +359,7 @@
 
     public ValueTask DisposeAsync()
     {
+        Inbox.MessageReceived -= HandleWebhookMessage;
         healthLoopCts?.Cancel();
         healthLoopCts?.Dispose();
         healthTimer?.Dispose();
