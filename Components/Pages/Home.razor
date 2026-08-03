@@ -158,9 +158,16 @@
                                 <div class="chat-bubble__fields">
                                     @foreach (var field in msg.Fields)
                                     {
-                                        <div class="chat-bubble__field">
+                                        <div class="chat-bubble__field @(IsUrl(field.Value) ? "chat-bubble__field--wide" : "")">
                                             <span class="chat-bubble__field-name">@field.Name</span>
-                                            <span class="chat-bubble__field-value">@field.Value</span>
+                                            @if (IsUrl(field.Value))
+                                            {
+                                                <a class="chat-bubble__field-value chat-bubble__field-value--link" href="@field.Value" target="_blank" rel="noopener noreferrer" title="@field.Value">@field.Value</a>
+                                            }
+                                            else
+                                            {
+                                                <span class="chat-bubble__field-value">@field.Value</span>
+                                            }
                                         </div>
                                     }
                                 </div>
@@ -242,6 +249,10 @@
             StateHasChanged();
         });
     }
+
+    private static bool IsUrl(string value) =>
+        value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+        value.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 
     private static string GetInitial(string sender) =>
         string.IsNullOrWhiteSpace(sender) ? "?" : sender.Trim()[..1].ToUpperInvariant();

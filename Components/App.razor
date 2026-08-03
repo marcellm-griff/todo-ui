@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Coolify Demo Todo App</title>
     <base href="/" />
-    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/app.css?v=@BuildStamp" />
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgo=" />
     <HeadOutlet />
 </head>
@@ -14,7 +14,13 @@
 <body>
     <Routes @rendermode="InteractiveServer" />
     <script src="_framework/blazor.web.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=@BuildStamp"></script>
 </body>
 
 </html>
+
+@code {
+    // Changes every process start, so a new deployment always busts both the browser
+    // cache and any CDN/tunnel edge cache sitting in front of the app.
+    private static readonly string BuildStamp = DateTime.UtcNow.Ticks.ToString();
+}

@@ -173,6 +173,7 @@ body {
     line-height: 1.4;
     white-space: pre-wrap;
     word-break: break-word;
+    overflow-wrap: anywhere;
     color: var(--text);
 }
 
@@ -197,12 +198,27 @@ body {
     color: var(--text-muted);
 }
 
+.chat-bubble__field--wide {
+    grid-column: 1 / -1;
+}
+
 .chat-bubble__field-value {
+    display: block;
     font-size: 0.78rem;
     color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    max-width: 100%;
+}
+
+.chat-bubble__field-value--link {
+    color: var(--accent-dark);
+    text-decoration: none;
+}
+
+.chat-bubble__field-value--link:hover {
+    text-decoration: underline;
 }
 
 @media (max-width: 900px) {
