@@ -19,7 +19,7 @@ The app expects the backend to expose:
 - `DELETE /api/todos/{id}`
 - `GET    /health`
 
-## Webhook chat panels
+## Webhook chat panel
 
 The app itself also exposes a webhook receiver at `POST /webhook` on the same port
 (8080 in Docker). Anything posted to it shows up instantly — no page refresh — as a
