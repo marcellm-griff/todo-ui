@@ -21,6 +21,7 @@ The app expects the backend to expose:
 
 ## Webhook chat panel
 
+
 The app itself also exposes a webhook receiver at `POST /webhook` on the same port
 (8080 in Docker). Anything posted to it shows up instantly — no page refresh — as a
 chat message in the panel on the right side of the UI (Blazor Server pushes it over the
