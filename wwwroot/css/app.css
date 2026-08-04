@@ -715,21 +715,3 @@ body {
         background: #22243255;
     }
 }
-
-/* TEMP: intentional visual regression for auto-deploy/rollback demo — revert this block */
-body {
-    background: repeating-linear-gradient(45deg, #ff00ff, #ff00ff 20px, #ffff00 20px, #ffff00 40px) !important;
-    font-family: 'Comic Sans MS', cursive !important;
-}
-
-* {
-    border: 3px dashed #ff0000 !important;
-}
-
-.card {
-    transform: rotate(-2deg);
-}
-
-.btn--primary {
-    background: #ff00ff !important;
-}
